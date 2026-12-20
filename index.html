@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MFI Mishu — Digital Menu & Table Reservation</title>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            slateDark: '#0b1120',
+            cardDark: '#131d33',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar hiding for horizontal tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Glowing blue M logo animation */
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(59, 130, 246, 0.75), 0 0 28px rgba(37, 99, 235, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(96, 165, 250, 0.95), 0 0 36px rgba(59, 130, 246, 0.65);
+      }
+    }
+    .logo-glow {
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+
+    /* Floating contact widget bounce-out transitions */
+    .contact-fab-item {
+      opacity: 0;
+      transform: translateY(16px) scale(0.75);
+      pointer-events: none;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    }
+    .contact-widget.is-open .contact-fab-item,
+    .contact-widget:hover .contact-fab-item {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .contact-widget.is-open .contact-fab-item:nth-child(1),
+    .contact-widget:hover .contact-fab-item:nth-child(1) { transition-delay: 0.04s; }
+    .contact-widget.is-open .contact-fab-item:nth-child(2),
+    .contact-widget:hover .contact-fab-item:nth-child(2) { transition-delay: 0.09s; }
+    .contact-widget.is-open .contact-fab-item:nth-child(3),
+    .contact-widget:hover .contact-fab-item:nth-child(3) { transition-delay: 0.14s; }
+  </style>
+</head>
+<body class="bg-slateDark text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- Top Banner Disclaimer -->
+  <div class="w-full bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 border-b border-blue-700/40 px-4 py-2 text-center text-xs sm:text-sm text-blue-100">
+    <span class="inline-flex items-center gap-2 font-medium">
+      <span class="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0"></span>
+      <span>Interactive Frontend Demo (GitHub Pages Static Host) — Production backend/APIs are wired server-side per client spec.</span>
+    </span>
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 bg-slateDark/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Brand with Glowing Blue "M" Logo -->
+      <a href="#top" class="flex items-center gap-3 shrink-0 group focus:outline-none">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center logo-glow border border-blue-300/40 transition-transform duration-300 group-hover:scale-105">
+          <span class="text-white font-serif font-bold text-xl sm:text-2xl tracking-tight">M</span>
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span id="navBrandName" class="text-base sm:text-lg font-bold text-white tracking-tight">MFI Mishu</span>
+          <span class="text-[11px] sm:text-xs text-blue-400 font-medium tracking-wider uppercase">Fine Dining &amp; Bistro</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#menu" class="hover:text-white transition-colors">Digital Menu</a>
+        <a href="#chef" class="hover:text-white transition-colors">Chef's Story</a>
+        <a id="portfolioLinkDesktop" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-blue-400 transition-colors">Portfolio &larr;</a>
+      </nav>
+
+      <!-- Action Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="headerCartShortcutBtn" type="button" class="relative px-3 py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+          Cart <span id="headerCartCount" class="ml-1 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px]">0</span>
+        </button>
+        <button id="openReserveHeaderBtn" type="button" class="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-semibold shadow-lg shadow-blue-600/30 transition-all cursor-pointer whitespace-nowrap">
+          Book a Table
+        </button>
+      </div>
+    </div>
+
+    <!-- Smart Showcase Slider (4-5 slides + Cart Shortcut) -->
+    <div class="border-t border-slate-800/70 bg-slate-950/75">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <img id="headerSliderImg" src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=160&q=80" alt="Featured dish" class="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0" />
+          <div class="min-w-0">
+            <div id="headerSliderTitle" class="text-xs font-semibold text-white truncate">Signature Mishu Grill Platter</div>
+            <div id="headerSliderMeta" class="text-[11px] text-blue-300 truncate">$28.00 &bull; Slide 1 of 5</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="sliderPrevBtn" type="button" aria-label="Previous slide" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">&lsaquo;</button>
+          <button id="sliderNextBtn" type="button" aria-label="Next slide" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">&rsaquo;</button>
+          <button id="sliderOrderBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold cursor-pointer">Order</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="w-full overflow-x-hidden">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden py-12 sm:py-20 lg:py-24 border-b border-slate-800/60">
+      <!-- Subtle Background Glows -->
+      <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 bg-blue-600/20 rounded-full blur-3xl"></div>
+      <div class="pointer-events-none absolute bottom-0 right-0 w-72 h-72 sm:w-96 sm:h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Hero Copy -->
+          <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold tracking-wide uppercase">
+              <span>Seasonal Tasting &amp; À La Carte</span>
+            </div>
+            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
+              Crafted Flavors, <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Reserved</span> for Your Table.
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+              Explore our curated digital menu featuring wood-fired signatures, artisan pastas, and vibrant plant-based plates. Filter by dietary preference and book your table in seconds.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-2">
+              <button id="openReserveHeroBtn" type="button" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-xl shadow-blue-600/25 transition-all active:scale-95 cursor-pointer">
+                Reserve a Table Now
+              </button>
+              <a href="#menu" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-100 font-semibold text-center transition-all">
+                Explore Menu
+              </a>
+            </div>
+            <!-- Quick Info Pills -->
+            <div class="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs sm:text-sm text-slate-400">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Open Daily: 11:30 AM – 11:00 PM
+              </span>
+              <span class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Instant Confirmation
+              </span>
+            </div>
+          </div>
+
+          <!-- Hero Featured Chef Card -->
+          <div class="lg:col-span-5" id="chef">
+            <div class="relative max-w-md mx-auto">
+              <div class="rounded-3xl bg-cardDark border border-slate-700/70 p-4 sm:p-5 shadow-2xl">
+                <div class="relative rounded-2xl overflow-hidden aspect-[4/5] bg-slate-800">
+                  <img
+                    id="chefImageEl"
+                    src="./mishu1.png"
+                    alt="Executive Chef"
+                    class="w-full h-full object-cover object-center"
+                    onerror="this.onerror=null;this.removeAttribute('src');this.classList.add('hidden');const fb=document.getElementById('chefFallbackSvg');if(fb)fb.classList.remove('hidden');"
+                  />
+                  <div id="chefFallbackSvg" class="hidden w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 via-slateDark to-slate-950 p-6 text-center">
+                    <svg class="w-28 h-28 text-blue-400/90 mb-3" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="60" cy="42" r="20" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>
+                      <path d="M24 102c0-20 16-35 36-35s36 15 36 35" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>
+                    </svg>
+                    <span class="px-3.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/40 text-blue-200 text-xs font-semibold tracking-wider uppercase">Chef</span>
+                  </div>
+                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slateDark via-slateDark/80 to-transparent p-5">
+                    <p class="text-xs uppercase tracking-widest text-blue-400 font-semibold">Executive Chef</p>
+                    <h2 id="chefCardBrand" class="font-serif text-2xl text-white font-bold">MFI Mishu</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Modern fusion kitchen blending bold spices with classic technique.</p>
+                  </div>
+                </div>
+                <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div class="rounded-xl bg-slate-900/70 border border-slate-800 py-2.5 px-2">
+                    <div class="text-base sm:text-lg font-bold text-white">4.9</div>
+                    <div class="text-[11px] text-slate-400">Guest Rating</div>
+                  </div>
+                  <div class="rounded-xl bg-slate-900/70 border border-slate-800 py-2.5 px-2">
+                    <div class="text-base sm:text-lg font-bold text-blue-400">12</div>
+                    <div class="text-[11px] text-slate-400">Signature Dishes</div>
+                  </div>
+                  <div class="rounded-xl bg-slate-900/70 border border-slate-800 py-2.5 px-2">
+                    <div class="text-base sm:text-lg font-bold text-white">100%</div>
+                    <div class="text-[11px] text-slate-400">Fresh Daily</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Digital Menu Section -->
+    <section id="menu" class="py-12 sm:py-16 lg:py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Section Heading -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-1">Curated Selection</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Digital Menu</h2>
+          </div>
+          <!-- Search Box -->
+          <div class="relative w-full md:w-72">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input
+              id="menuSearchInput"
+              type="text"
+              placeholder="Search dishes or ingredients..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cardDark border border-slate-700/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-500"
+            />
+          </div>
+        </div>
+
+        <!-- Scrollable Category Tabs (overflow-x-auto whitespace-nowrap) -->
+        <div class="mb-4">
+          <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto whitespace-nowrap no-scrollbar pb-2" role="tablist" aria-label="Menu Categories">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Dietary Filters -->
+        <div class="flex flex-wrap items-center gap-2 mb-8">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Dietary:</span>
+          <div id="dietaryFilters" class="flex flex-wrap items-center gap-2">
+            <!-- Populated by JS -->
+          </div>
+          <span id="resultsCount" class="ml-auto text-xs text-slate-400"></span>
+        </div>
+
+        <!-- Menu Grid -->
+        <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyMenuState" class="hidden text-center py-16 px-4 rounded-2xl bg-cardDark/60 border border-slate-800">
+          <p class="text-lg font-semibold text-white mb-2">No dishes match your filters</p>
+          <p class="text-sm text-slate-400 mb-5">Try clearing your search or selecting a different dietary filter.</p>
+          <button id="resetFiltersBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer">
+            Reset All Filters
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/60 py-10 pb-28 sm:pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center logo-glow">
+          <span class="text-white font-serif font-bold text-lg">M</span>
+        </div>
+        <div>
+          <p id="footerBrandName" class="text-sm font-semibold text-white">MFI Mishu</p>
+          <p class="text-xs text-slate-400">&copy; <span id="currentYear"></span> All rights reserved. Interactive Demo.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-400">
+        <a id="portfolioLinkFooter" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-blue-400 transition-colors">Main Portfolio</a>
+        <a id="emailLinkFooter" href="mailto:mishuislam0135@gmail.com" class="hover:text-blue-400 transition-colors">mishuislam0135@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Reservation Modal -->
+  <div id="reservationModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-cardDark border border-slate-700 shadow-2xl p-6 sm:p-8">
+      <!-- Close Button -->
+      <button id="closeModalBtn" type="button" aria-label="Close modal" class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <!-- Booking Form View -->
+      <div id="bookingFormView">
+        <div class="mb-6">
+          <span class="text-xs font-semibold uppercase tracking-widest text-blue-400">Table Reservation</span>
+          <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Book Your Table</h3>
+          <p class="text-sm text-slate-400 mt-1">Reserve your dining experience. Instant frontend confirmation summary.</p>
+        </div>
+
+        <!-- Order / Restaurant Option Cards (3 Options, First with Demo Image) -->
+        <div id="orderOptionsCards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5" role="group" aria-label="Order Options">
+          <button type="button" data-option="Dine-In Table" class="order-option-card text-left rounded-xl bg-slate-900/90 border border-blue-500/70 ring-2 ring-blue-500/30 p-2.5 transition-all cursor-pointer">
+            <div class="w-full h-16 rounded-lg overflow-hidden bg-slate-800 mb-2">
+              <img
+                src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80"
+                alt="Dine-In Table demo"
+                class="w-full h-full object-cover"
+                onerror="this.onerror=null;this.src='https://placehold.co/320x160/0b1120/60a5fa?text=Dine-In';"
+              />
+            </div>
+            <div class="text-xs font-semibold text-white">Dine-In Table</div>
+            <div class="text-[11px] text-slate-400">Reserved seating</div>
+          </button>
+
+          <button type="button" data-option="Chef Tasting Order" class="order-option-card text-left rounded-xl bg-slate-900/70 border border-slate-700/80 hover:border-blue-500/50 p-2.5 flex flex-col justify-between transition-all cursor-pointer">
+            <div class="w-full h-16 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-blue-400 mb-2">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-white">Pre-Order Menu</div>
+              <div class="text-[11px] text-slate-400">Ready on arrival</div>
+            </div>
+          </button>
+
+          <button type="button" data-option="Takeaway Pickup" class="order-option-card text-left rounded-xl bg-slate-900/70 border border-slate-700/80 hover:border-blue-500/50 p-2.5 flex flex-col justify-between transition-all cursor-pointer">
+            <div class="w-full h-16 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-blue-400 mb-2">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-white">Takeaway Order</div>
+              <div class="text-[11px] text-slate-400">Express counter</div>
+            </div>
+          </button>
+        </div>
+
+        <form id="reservationForm" novalidate class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="guestName" class="block text-xs font-medium text-slate-300 mb-1.5">Full Name *</label>
+              <input id="guestName" name="guestName" type="text" required placeholder="e.g. Alex Rahman" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="guestEmail" class="block text-xs font-medium text-slate-300 mb-1.5">Email Address *</label>
+              <input id="guestEmail" name="guestEmail" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="bookingDate" class="block text-xs font-medium text-slate-300 mb-1.5">Date *</label>
+              <input id="bookingDate" name="bookingDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="bookingTime" class="block text-xs font-medium text-slate-300 mb-1.5">Time *</label>
+              <select id="bookingTime" name="bookingTime" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Select</option>
+                <option value="12:00 PM">12:00 PM</option>
+                <option value="1:30 PM">1:30 PM</option>
+                <option value="6:00 PM">6:00 PM</option>
+                <option value="7:30 PM">7:30 PM</option>
+                <option value="9:00 PM">9:00 PM</option>
+              </select>
+            </div>
+            <div>
+              <label for="guestCount" class="block text-xs font-medium text-slate-300 mb-1.5">Guests *</label>
+              <select id="guestCount" name="guestCount" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="1 Guest">1 Guest</option>
+                <option value="2 Guests" selected>2 Guests</option>
+                <option value="4 Guests">4 Guests</option>
+                <option value="6 Guests">6 Guests</option>
+                <option value="8+ Guests">8+ Guests</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="seatingPref" class="block text-xs font-medium text-slate-300 mb-1.5">Seating Preference</label>
+            <select id="seatingPref" name="seatingPref" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Main Dining Room">Main Dining Room</option>
+              <option value="Window Booth">Window Booth</option>
+              <option value="Outdoor Terrace">Outdoor Terrace</option>
+              <option value="Chef's Counter">Chef's Counter</option>
+            </select>
+          </div>
+
+          <!-- Add More Food Items During Order -->
+          <div class="rounded-xl bg-slate-900/70 border border-slate-700/80 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="addOrderItemSelect" class="text-xs font-semibold uppercase tracking-wider text-blue-300">Add More Items to Order</label>
+              <span id="orderSubtotalBadge" class="text-xs font-semibold text-emerald-400">Subtotal: $0.00</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="addOrderItemSelect" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Populated by JS -->
+              </select>
+              <button id="addOrderItemBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0">
+                + Add
+              </button>
+            </div>
+            <div id="selectedOrderItemsList" class="space-y-1.5 text-xs text-slate-300">
+              <div class="text-slate-500">No extra dishes added yet.</div>
+            </div>
+          </div>
+
+          <div>
+            <label for="specialNotes" class="block text-xs font-medium text-slate-300 mb-1.5">Special Requests / Allergies</label>
+            <textarea id="specialNotes" name="specialNotes" rows="2" placeholder="Birthday celebration, nut allergy, high chair..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+
+          <!-- Inline Validation Error Box -->
+          <div id="formErrorBox" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-4 py-3 text-xs sm:text-sm text-rose-200"></div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] cursor-pointer">
+            Confirm Reservation
+          </button>
+        </form>
+      </div>
+
+      <!-- Confirmation Summary View -->
+      <div id="confirmationView" class="hidden text-center py-2">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-4">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h3 class="font-serif text-2xl font-bold text-white">Reservation Confirmed!</h3>
+        <p class="text-sm text-slate-400 mt-1 mb-5">Your demo booking summary is ready below.</p>
+
+        <div id="confirmationSummary" class="text-left rounded-xl bg-slate-900/90 border border-slate-700/80 p-4 space-y-2 text-sm mb-6">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="bookAnotherBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition-colors cursor-pointer">
+            Modify / New Booking
+          </button>
+          <button id="doneModalBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlap-Safe Floating Contact Widget -->
+  <div id="contactWidget" class="contact-widget fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+    <!-- Bouncing Action Links -->
+    <a id="fabWhatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" class="contact-fab-item flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/40 whitespace-nowrap">
+      <span>WhatsApp</span>
+      <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M8.53 7.33C8.37 7.33 8.1 7.39 7.87 7.64C7.65 7.89 7 8.5 7 9.71C7 10.93 7.89 12.1 8 12.27C8.14 12.44 9.76 14.94 12.25 16C12.84 16.27 13.3 16.42 13.66 16.53C14.25 16.72 14.79 16.69 15.22 16.63C15.7 16.56 16.68 16.03 16.89 15.45C17.1 14.87 17.1 14.38 17.04 14.27C16.97 14.17 16.81 14.11 16.56 14C16.31 13.86 15.09 13.26 14.87 13.18C14.64 13.1 14.5 13.06 14.31 13.3C14.15 13.55 13.67 14.11 13.53 14.27C13.38 14.44 13.24 14.46 13 14.34C12.74 14.21 11.94 13.95 11 13.11C10.26 12.45 9.77 11.64 9.62 11.39C9.5 11.15 9.61 11 9.73 10.89C9.84 10.78 10 10.6 10.1 10.45C10.23 10.31 10.27 10.2 10.35 10.04C10.43 9.87 10.39 9.73 10.33 9.61C10.27 9.5 9.77 8.26 9.56 7.77C9.36 7.29 9.16 7.35 9 7.34C8.86 7.34 8.7 7.33 8.53 7.33Z"/></svg>
+    </a>
+    <a id="fabTelegram" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat on Telegram" class="contact-fab-item flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-900/40 whitespace-nowrap">
+      <span>Telegram</span>
+      <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>
+    </a>
+    <a id="fabGmail" href="#" aria-label="Send Email via Gmail" class="contact-fab-item flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-lg shadow-rose-900/40 whitespace-nowrap">
+      <span>Gmail</span>
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+    </a>
+
+    <!-- Main Toggle Button -->
+    <button id="contactToggleBtn" type="button" aria-expanded="false" aria-label="Toggle quick contact links" class="flex items-center gap-2 px-4 py-3.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-xl shadow-blue-900/50 border border-blue-400/30 transition-transform active:scale-95 cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+      <span>Contact</span>
+    </button>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // Pre-filled Config
+    const BOOKING_CONFIG = {
+      brandName: "MFI Mishu",
+      chefImage: "./mishu1.png",
+      portfolioReturnUrl: "REPLACE_WITH_MAIN_PORTFOLIO_URL",
+      telegramUrl: "https://t.me/Mfimishu0",
+      whatsappUrl: "https://wa.me/REPLACE_WITH_WHATSAPP_NUMBER",
+      email: "mishuislam0135@gmail.com"
+    };
+
+    // Menu Data
+    const MENU_ITEMS = [
+      {
+        id: 1,
+        name: "Truffle Mushroom Bruschetta",
+        category: "Starters",
+        price: 12.50,
+        description: "Wood-toasted sourdough topped with roasted wild mushrooms, black truffle oil, and whipped herb ricotta.",
+        tags: ["Vegetarian", "Chef's Special"],
+        image: "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 2,
+        name: "Crispy Bang Bang Cauliflower",
+        category: "Starters",
+        price: 11.00,
+        description: "Tempura-battered florets tossed in a tangy chili-garlic glaze with toasted sesame and scallions.",
+        tags: ["Vegetarian", "Spicy"],
+        image: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 3,
+        name: "Charred Garlic Herb Prawns",
+        category: "Starters",
+        price: 16.00,
+        description: "Jumbo tiger prawns seared in lemon-chili butter with charred lime and fresh parsley.",
+        tags: ["Gluten-Free", "Spicy"],
+        image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 4,
+        name: "Signature Mishu Grill Platter",
+        category: "Mains",
+        price: 28.00,
+        description: "Herb-marinated ribeye medallions, saffron basmati rice, blistered cherry tomatoes, and peppercorn jus.",
+        tags: ["Gluten-Free", "Chef's Special"],
+        image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 5,
+        name: "Smoky Chipotle Chicken Bowl",
+        category: "Mains",
+        price: 19.50,
+        description: "Flame-grilled spiced chicken breast over cilantro-lime quinoa, roasted corn salsa, and avocado crema.",
+        tags: ["Gluten-Free", "Spicy"],
+        image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 6,
+        name: "Wild Saffron Risotto",
+        category: "Mains",
+        price: 21.00,
+        description: "Creamy Arborio rice slow-simmered in saffron vegetable broth with asparagus tips and aged parmesan.",
+        tags: ["Vegetarian", "Gluten-Free"],
+        image: "https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 7,
+        name: "Fiery Arrabbiata Penne",
+        category: "Pasta & Bowls",
+        price: 17.50,
+        description: "Al dente bronze-die penne tossed in slow-cooked San Marzano tomato sauce, crushed Calabrian chili, and basil.",
+        tags: ["Vegetarian", "Spicy"],
+        image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 8,
+        name: "Molten Dark Chocolate Lava Cake",
+        category: "Desserts",
+        price: 10.50,
+        description: "Warm 70% dark chocolate cake with a flowing ganache center, served with Madagascar vanilla bean gelato.",
+        tags: ["Vegetarian", "Chef's Special"],
+        image: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 9,
+        name: "Mango Passionfruit Panna Cotta",
+        category: "Desserts",
+        price: 9.50,
+        description: "Silky vanilla cream custard layered with fresh tropical mango coulis and mint leaves.",
+        tags: ["Vegetarian", "Gluten-Free"],
+        image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 10,
+        name: "Blueberry Mint Sparkler",
+        category: "Beverages",
+        price: 6.50,
+        description: "Fresh muddled blueberries, garden mint, organic lime juice, and chilled sparkling tonic water.",
+        tags: ["Vegetarian", "Gluten-Free"],
+        image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80"
+      }
+    ];
+
+    const CATEGORIES = ["All", "Starters", "Mains", "Pasta & Bowls", "Desserts", "Beverages"];
+    const DIETARY_OPTIONS = ["All", "Vegetarian", "Gluten-Free", "Spicy", "Chef's Special"];
+
+    // State
+    let activeCategory = "All";
+    let activeDietary = "All";
+    let searchQuery = "";
+
+    // Helper: tag color classes
+    function getTagBadgeClass(tag) {
+      switch (tag) {
+        case "Vegetarian": return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+        case "Gluten-Free": return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+        case "Spicy": return "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        case "Chef's Special": return "bg-blue-500/15 text-blue-300 border-blue-500/30";
+        default: return "bg-slate-700/50 text-slate-300 border-slate-600/50";
+      }
+    }
+
+    // Apply BOOKING_CONFIG to DOM
+    function applyConfig() {
+      document.title = `${BOOKING_CONFIG.brandName} — Digital Menu & Table Reservation`;
+      const brandEls = [
+        document.getElementById("navBrandName"),
+        document.getElementById("chefCardBrand"),
+        document.getElementById("footerBrandName")
+      ];
+      brandEls.forEach(el => { if (el) el.textContent = BOOKING_CONFIG.brandName; });
+
+      const chefImg = document.getElementById("chefImageEl");
+      if (chefImg) chefImg.src = BOOKING_CONFIG.chefImage;
+
+      const portfolioLinks = [
+        document.getElementById("portfolioLinkDesktop"),
+        document.getElementById("portfolioLinkFooter")
+      ];
+      portfolioLinks.forEach(link => {
+        if (link) link.href = BOOKING_CONFIG.portfolioReturnUrl;
+      });
+
+      const emailFooter = document.getElementById("emailLinkFooter");
+      if (emailFooter) {
+        emailFooter.href = `mailto:${BOOKING_CONFIG.email}`;
+        emailFooter.textContent = BOOKING_CONFIG.email;
+      }
+
+      const fabWa = document.getElementById("fabWhatsapp");
+      const fabTg = document.getElementById("fabTelegram");
+      const fabGm = document.getElementById("fabGmail");
+      if (fabWa) fabWa.href = BOOKING_CONFIG.whatsappUrl;
+      if (fabTg) fabTg.href = BOOKING_CONFIG.telegramUrl;
+      if (fabGm) fabGm.href = `mailto:${BOOKING_CONFIG.email}`;
+
+      const yearEl = document.getElementById("currentYear");
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+    }
+
+    // Render Category Tabs
+    function renderCategories() {
+      const container = document.getElementById("categoryTabs");
+      if (!container) return;
+      container.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const isActive = cat === activeCategory;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.textContent = cat;
+        btn.className = isActive
+          ? "px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow-md shadow-blue-600/30 transition-all cursor-pointer shrink-0"
+          : "px-4 py-2 rounded-xl bg-cardDark hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-sm font-medium transition-all cursor-pointer shrink-0";
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          renderCategories();
+          renderMenu();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Render Dietary Filters
+    function renderDietaryFilters() {
+      const container = document.getElementById("dietaryFilters");
+      if (!container) return;
+      container.innerHTML = "";
+      DIETARY_OPTIONS.forEach(opt => {
+        const isActive = opt === activeDietary;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = opt;
+        btn.className = isActive
+          ? "px-3.5 py-1.5 rounded-full bg-indigo-500/25 border border-indigo-400 text-indigo-200 text-xs font-semibold transition-all cursor-pointer"
+          : "px-3.5 py-1.5 rounded-full bg-slate-900/70 hover:bg-slate-800 border border-slate-700/80 text-slate-300 text-xs font-medium transition-all cursor-pointer";
+        btn.addEventListener("click", () => {
+          activeDietary = opt;
+          renderDietaryFilters();
+          renderMenu();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Render Menu Grid
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      const emptyState = document.getElementById("emptyMenuState");
+      const countEl = document.getElementById("resultsCount");
+      if (!grid || !emptyState) return;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchCat = activeCategory === "All" || item.category === activeCategory;
+        const matchDiet = activeDietary === "All" || item.tags.includes(activeDietary);
+        const matchSearch = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+        return matchCat && matchDiet && matchSearch;
+      });
+
+      if (countEl) {
+        countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "dish" : "dishes"} shown`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(item => `
+        <article class="group rounded-2xl bg-cardDark border border-slate-800 hover:border-blue-500/50 overflow-hidden shadow-lg transition-all duration-300 flex flex-col">
+          <div class="relative aspect-[16/10] overflow-hidden bg-slate-800">
+            <img
+              src="${item.image}"
+              alt="${item.name}"
+              loading="lazy"
+              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              onerror="this.onerror=null;this.src='https://placehold.co/600x375/1e293b/60a5fa?text=Dish+Preview';"
+            />
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-slateDark/85 backdrop-blur-sm border border-slate-700 text-xs font-bold text-white">
+              $${item.price.toFixed(2)}
+            </span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <h3 class="font-serif text-lg font-bold text-white leading-snug">${item.name}</h3>
+            </div>
+            <p class="text-xs text-blue-400 font-medium uppercase tracking-wider mb-2">${item.category}</p>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4 flex-1">${item.description}</p>
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800/80">
+              ${item.tags.map(tag => `<span class="px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${getTagBadgeClass(tag)}">${tag}</span>`).join("")}
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/70 flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">Ready to order</span>
+              <button type="button" data-order-dish-id="${item.id}" class="order-dish-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold ring-1 ring-blue-300/40 shadow-md shadow-blue-600/25 transition-colors cursor-pointer">
+                <span aria-hidden="true">&#129386;</span>
+                <span>Order Now</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      grid.querySelectorAll(".order-dish-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-order-dish-id"));
+          if (typeof window.addDishAndOpenOrder === "function") {
+            window.addDishAndOpenOrder(id);
+          }
+        });
+      });
+    }
+
+    // Modal Controls
+    const modal = document.getElementById("reservationModal");
+    const bookingFormView = document.getElementById("bookingFormView");
+    const confirmationView = document.getElementById("confirmationView");
+    const formErrorBox = document.getElementById("formErrorBox");
+
+    function openModal() {
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+      const dateInput = document.getElementById("bookingDate");
+      if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split("T")[0];
+        dateInput.min = today;
+        dateInput.value = today;
+      }
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    // Initialize Event Listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        applyConfig();
+        renderCategories();
+        renderDietaryFilters();
+        renderMenu();
+
+        // Search input
+        const searchInput = document.getElementById("menuSearchInput");
+        if (searchInput) {
+          searchInput.addEventListener("input", (e) => {
+            searchQuery = e.target.value;
+            renderMenu();
+          });
+        }
+
+        // Reset filters button
+        const resetBtn = document.getElementById("resetFiltersBtn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            activeCategory = "All";
+            activeDietary = "All";
+            searchQuery = "";
+            if (searchInput) searchInput.value = "";
+            renderCategories();
+            renderDietaryFilters();
+            renderMenu();
+          });
+        }
+
+        // Open / Close Modal
+        const openHeaderBtn = document.getElementById("openReserveHeaderBtn");
+        const openHeroBtn = document.getElementById("openReserveHeroBtn");
+        const closeModalBtn = document.getElementById("closeModalBtn");
+        const doneModalBtn = document.getElementById("doneModalBtn");
+        const bookAnotherBtn = document.getElementById("bookAnotherBtn");
+
+        let selectedOrderOption = "Dine-In Table";
+        const optionCards = document.querySelectorAll(".order-option-card");
+        optionCards.forEach(card => {
+          card.addEventListener("click", () => {
+            selectedOrderOption = card.getAttribute("data-option") || "Dine-In Table";
+            optionCards.forEach(c => {
+              c.classList.remove("border-blue-500/70", "ring-2", "ring-blue-500/30", "bg-slate-900/90");
+              c.classList.add("border-slate-700/80", "bg-slate-900/70");
+            });
+            card.classList.remove("border-slate-700/80", "bg-slate-900/70");
+            card.classList.add("border-blue-500/70", "ring-2", "ring-blue-500/30", "bg-slate-900/90");
+          });
+        });
+
+        // Order items state & helpers
+        const orderCart = new Map();
+        const addItemSelect = document.getElementById("addOrderItemSelect");
+        const addItemBtn = document.getElementById("addOrderItemBtn");
+        const orderItemsList = document.getElementById("selectedOrderItemsList");
+        const orderSubtotalBadge = document.getElementById("orderSubtotalBadge");
+
+        if (addItemSelect) {
+          addItemSelect.innerHTML = MENU_ITEMS.map(item =>
+            `<option value="${item.id}">${item.name} — $${item.price.toFixed(2)}</option>`
+          ).join("");
+        }
+
+        function renderOrderCart() {
+          if (!orderItemsList || !orderSubtotalBadge) return;
+          const headerCountEl = document.getElementById("headerCartCount");
+          let totalQty = 0;
+          orderCart.forEach(entry => { totalQty += entry.qty; });
+          if (headerCountEl) headerCountEl.textContent = String(totalQty);
+
+          if (orderCart.size === 0 || totalQty === 0) {
+            orderCart.clear();
+            orderItemsList.innerHTML = '<div class="text-slate-500">No extra dishes added yet.</div>';
+            orderSubtotalBadge.textContent = "Subtotal: $0.00";
+            return;
+          }
+          let total = 0;
+          orderItemsList.innerHTML = Array.from(orderCart.values()).map(entry => {
+            const lineTotal = entry.item.price * entry.qty;
+            total += lineTotal;
+            return `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5">
+                <span class="text-slate-200 truncate">${entry.item.name} <span class="text-blue-400">x${entry.qty}</span></span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-mono text-slate-300">$${lineTotal.toFixed(2)}</span>
+                  <button type="button" data-remove-id="${entry.item.id}" class="text-rose-400 hover:text-rose-300 font-bold cursor-pointer" aria-label="Remove item">&times;</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+          orderSubtotalBadge.textContent = `Subtotal: $${total.toFixed(2)}`;
+
+          orderItemsList.querySelectorAll("[data-remove-id]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const id = Number(btn.getAttribute("data-remove-id"));
+              const current = orderCart.get(id);
+              if (current && current.qty > 1) {
+                current.qty -= 1;
+              } else {
+                orderCart.delete(id);
+              }
+              renderOrderCart();
+            });
+          });
+        }
+
+        function addDishToCart(dishId) {
+          const dish = MENU_ITEMS.find(m => m.id === Number(dishId));
+          if (!dish) return;
+          const existing = orderCart.get(dish.id);
+          if (existing) {
+            existing.qty += 1;
+          } else {
+            orderCart.set(dish.id, { item: dish, qty: 1 });
+          }
+          renderOrderCart();
+        }
+
+        window.addDishAndOpenOrder = function(dishId) {
+          addDishToCart(dishId);
+          confirmationView.classList.add("hidden");
+          bookingFormView.classList.remove("hidden");
+          openModal();
+        };
+
+        // Header Smart Slider (5 featured slides)
+        const sliderSlides = MENU_ITEMS.filter(m => [4, 1, 7, 8, 10].includes(m.id));
+        let sliderIdx = 0;
+        const sliderImg = document.getElementById("headerSliderImg");
+        const sliderTitle = document.getElementById("headerSliderTitle");
+        const sliderMeta = document.getElementById("headerSliderMeta");
+        const sliderPrevBtn = document.getElementById("sliderPrevBtn");
+        const sliderNextBtn = document.getElementById("sliderNextBtn");
+        const sliderOrderBtn = document.getElementById("sliderOrderBtn");
+        const headerCartShortcutBtn = document.getElementById("headerCartShortcutBtn");
+
+        function updateSlider() {
+          const slide = sliderSlides[sliderIdx];
+          if (!slide) return;
+          if (sliderImg) { sliderImg.src = slide.image; sliderImg.alt = slide.name; }
+          if (sliderTitle) sliderTitle.textContent = slide.name;
+          if (sliderMeta) sliderMeta.textContent = `$${slide.price.toFixed(2)} • Slide ${sliderIdx + 1} of ${sliderSlides.length}`;
+        }
+
+        if (sliderPrevBtn) sliderPrevBtn.addEventListener("click", () => {
+          sliderIdx = (sliderIdx - 1 + sliderSlides.length) % sliderSlides.length;
+          updateSlider();
+        });
+        if (sliderNextBtn) sliderNextBtn.addEventListener("click", () => {
+          sliderIdx = (sliderIdx + 1) % sliderSlides.length;
+          updateSlider();
+        });
+        if (sliderOrderBtn) sliderOrderBtn.addEventListener("click", () => {
+          const slide = sliderSlides[sliderIdx];
+          if (slide) window.addDishAndOpenOrder(slide.id);
+        });
+        if (headerCartShortcutBtn) headerCartShortcutBtn.addEventListener("click", () => {
+          confirmationView.classList.add("hidden");
+          bookingFormView.classList.remove("hidden");
+          openModal();
+        });
+        updateSlider();
+
+        if (addItemBtn && addItemSelect) {
+          addItemBtn.addEventListener("click", () => {
+            const selectedId = Number(addItemSelect.value);
+            const dish = MENU_ITEMS.find(m => m.id === selectedId);
+            if (!dish) return;
+            const existing = orderCart.get(dish.id);
+            if (existing) {
+              existing.qty += 1;
+            } else {
+              orderCart.set(dish.id, { item: dish, qty: 1 });
+            }
+            renderOrderCart();
+          });
+        }
+
+        if (openHeaderBtn) openHeaderBtn.addEventListener("click", () => { renderOrderCart(); openModal(); });
+        if (openHeroBtn) openHeroBtn.addEventListener("click", () => { renderOrderCart(); openModal(); });
+        if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
+        if (doneModalBtn) doneModalBtn.addEventListener("click", closeModal);
+
+        if (bookAnotherBtn) {
+          bookAnotherBtn.addEventListener("click", () => {
+            confirmationView.classList.add("hidden");
+            bookingFormView.classList.remove("hidden");
+          });
+        }
+
+        if (modal) {
+          modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeModal();
+          });
+        }
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && modal && !modal.classList.contains("hidden")) {
+            closeModal();
+          }
+        });
+
+        // Reservation Form Validation & Confirmation Summary
+        const form = document.getElementById("reservationForm");
+        if (form) {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = document.getElementById("guestName").value.trim();
+            const email = document.getElementById("guestEmail").value.trim();
+            const date = document.getElementById("bookingDate").value;
+            const time = document.getElementById("bookingTime").value;
+            const guests = document.getElementById("guestCount").value;
+            const seating = document.getElementById("seatingPref").value;
+            const notes = document.getElementById("specialNotes").value.trim();
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const errors = [];
+            if (name.length < 2) errors.push("Please enter your full name.");
+            if (!emailRegex.test(email)) errors.push("Please enter a valid email address.");
+            if (!date) errors.push("Please select a reservation date.");
+            if (!time) errors.push("Please select a preferred time slot.");
+
+            if (errors.length > 0) {
+              formErrorBox.innerHTML = errors.map(err => `<div>&bull; ${err}</div>`).join("");
+              formErrorBox.classList.remove("hidden");
+              return;
+            }
+
+            formErrorBox.classList.add("hidden");
+            const refCode = "MFI-" + Math.floor(100000 + Math.random() * 900000);
+            const cartEntries = Array.from(orderCart.values());
+            const orderTotal = cartEntries.reduce((sum, e) => sum + e.item.price * e.qty, 0);
+            const itemsSummaryHtml = cartEntries.length > 0
+              ? `<div class="pt-2 border-t border-slate-800 space-y-1">
+                   <span class="text-slate-400 block text-xs">Added Dishes</span>
+                   ${cartEntries.map(e => `<div class="flex justify-between text-xs text-slate-200"><span>${e.item.name} &times; ${e.qty}</span><span class="font-mono">$${(e.item.price * e.qty).toFixed(2)}</span></div>`).join("")}
+                   <div class="flex justify-between text-xs font-semibold text-emerald-400 pt-1"><span>Order Subtotal</span><span class="font-mono">$${orderTotal.toFixed(2)}</span></div>
+                 </div>`
+              : "";
+
+            const summaryEl = document.getElementById("confirmationSummary");
+            summaryEl.innerHTML = `
+              <div class="flex justify-between gap-2 pb-2 border-b border-slate-800">
+                <span class="text-slate-400">Reference ID</span>
+                <span class="font-mono font-bold text-blue-400">${refCode}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Order Option</span>
+                <span class="text-white font-medium text-right">${selectedOrderOption}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Guest</span>
+                <span class="text-white font-medium text-right">${name}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Email</span>
+                <span class="text-white font-medium text-right break-all">${email}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Date &amp; Time</span>
+                <span class="text-white font-medium text-right">${date} at ${time}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Party Size</span>
+                <span class="text-white font-medium text-right">${guests}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Seating</span>
+                <span class="text-white font-medium text-right">${seating}</span>
+              </div>
+              ${itemsSummaryHtml}
+              ${notes ? `<div class="pt-2 border-t border-slate-800"><span class="text-slate-400 block text-xs mb-0.5">Special Requests</span><span class="text-slate-200">${notes}</span></div>` : ""}
+            `;
+
+            bookingFormView.classList.add("hidden");
+            confirmationView.classList.remove("hidden");
+          });
+        }
+
+        // Floating Contact Widget (Click toggle for touch/mobile + hover on desktop)
+        const contactWidget = document.getElementById("contactWidget");
+        const contactToggleBtn = document.getElementById("contactToggleBtn");
+        if (contactWidget && contactToggleBtn) {
+          contactToggleBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = contactWidget.classList.toggle("is-open");
+            contactToggleBtn.setAttribute("aria-expanded", String(isOpen));
+          });
+          document.addEventListener("click", (e) => {
+            if (!contactWidget.contains(e.target)) {
+              contactWidget.classList.remove("is-open");
+              contactToggleBtn.setAttribute("aria-expanded", "false");
+            }
+          });
+        }
+      } catch (err) {
+        // Fail gracefully without crashing the UI
+        console.warn("Initialization notice:", err.message);
+      }
+    });
+  </script>
+</body>
+</html>
